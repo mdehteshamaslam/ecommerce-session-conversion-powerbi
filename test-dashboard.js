@@ -1,0 +1,17 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const elements=new Map();
+const node=()=>({value:'all',checked:false,textContent:'',innerHTML:'',events:{},children:[],addEventListener(k,v){this.events[k]=v},appendChild(n){this.children.push(n)}});
+const get=id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id)};
+const ctx={document:{getElementById:get,createElement:node},Intl,console};
+vm.createContext(ctx);vm.runInContext(js,ctx);
+assert.equal(get('rate').textContent,'15.5%');assert.equal(get('sessions').textContent,'12,330');assert.equal(get('purchased').textContent,'1,908');assert.equal(get('pages').textContent,'31.7');
+assert.match(get('action').textContent,/traffic code 3/i);assert.match(get('monthNote').textContent,/Nov/);
+get('month').value='11';get('visitor').value='1';get('day').value='1';get('day').events.change();
+assert.equal(get('sessions').textContent,'127');assert.equal(get('purchased').textContent,'37');assert.equal(get('rate').textContent,'29.1%');assert.equal(get('pages').textContent,'19.1');
+get('traffic').value='2';get('traffic').events.change();assert.match(get('trafficRows').innerHTML,/Code 2/);assert.ok(!get('trafficRows').innerHTML.includes('Code 3'));
+get('reset').events.click();assert.equal(get('sessions').textContent,'12,330');assert.equal(get('month').value,'all');
+get('exclude').checked=true;get('exclude').events.change();assert.equal(get('sessions').textContent,'12,205');assert.equal(get('purchased').textContent,'1,908');assert.equal(get('rate').textContent,'15.6%');
+get('month').value='1';get('month').events.change();assert.equal(get('rate').textContent,'—');assert.equal(get('sessions').textContent,'0');assert.match(get('trafficRows').innerHTML,/No matching sessions/);
+get('reset').events.click();assert.equal(get('rate').textContent,'15.5%');assert.equal(get('exclude').checked,false);
+console.log('PASS: source KPI reconciliation, 3-filter cohort, traffic code filter, repeat sensitivity, empty month, reset, dynamic findings.');

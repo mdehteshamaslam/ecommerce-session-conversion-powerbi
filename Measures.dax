@@ -1,0 +1,12 @@
+// Add each definition as an individual new measure; use FactSessions as home table.
+Sessions = COUNTROWS(FactSessions)
+Purchased Sessions = SUM(FactSessions[Purchased])
+Non-Purchased Sessions = [Sessions] - [Purchased Sessions]
+Conversion % = DIVIDE([Purchased Sessions], [Sessions])
+Avg Product Pages = AVERAGE(FactSessions[ProductPages])
+Repeated Vectors = SUM(FactSessions[RepeatVectorFlag])
+Sessions Excl Repeat = CALCULATE([Sessions], KEEPFILTERS(FactSessions[RepeatVectorFlag] = 0))
+Purchases Excl Repeat = CALCULATE([Purchased Sessions], KEEPFILTERS(FactSessions[RepeatVectorFlag] = 0))
+Conversion Excl Repeat % = DIVIDE([Purchases Excl Repeat], [Sessions Excl Repeat])
+Selection Conversion % = CALCULATE([Conversion %], ALLSELECTED(DimTraffic[TrafficLabel]))
+Conversion Gap pp = 100 * ([Conversion %] - [Selection Conversion %])
